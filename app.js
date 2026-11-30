@@ -25,9 +25,19 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 
 /* ---------- storage ---------- */
 
+// Saved data that can't be read would be overwritten by the next save, so set a copy aside first (never overwriting an earlier copy).
+function keepUnreadable(key, raw) {
+  try {
+    if (!localStorage.getItem(key + "-unreadable")) localStorage.setItem(key + "-unreadable", raw);
+  } catch { /* nothing more we can do */ }
+}
+
 function loadJson(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+    const raw = localStorage.getItem(key) || "[]";
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { parsed = null; }
+    if (!Array.isArray(parsed)) keepUnreadable(key, raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
