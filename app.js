@@ -25,11 +25,20 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 
 /* ---------- storage ---------- */
 
+function keepUnreadable(key, raw) {
+  try { if (raw) localStorage.setItem(key + "-unreadable-backup", raw); } catch { /* storage full: nothing more to do */ }
+}
+
 function loadJson(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    const parsed = JSON.parse(raw || "[]");
+    if (Array.isArray(parsed)) return parsed;
+    keepUnreadable(key, raw);
+    return [];
   } catch {
+    // unreadable data: keep a copy so the next save can't silently destroy it
+    try { keepUnreadable(key, localStorage.getItem(key)); } catch { /* storage unavailable */ }
     return [];
   }
 }
