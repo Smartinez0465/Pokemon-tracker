@@ -27,8 +27,14 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 
 function loadJson(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key) || "[]";
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    } catch { /* fall through to the backup below */ }
+    // Unreadable saved data: keep a copy so the next save can't silently overwrite it.
+    try { localStorage.setItem(key + "-corrupt-backup", raw); } catch { /* storage full */ }
+    return [];
   } catch {
     return [];
   }
