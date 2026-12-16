@@ -26,10 +26,18 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 /* ---------- storage ---------- */
 
 function loadJson(key) {
+  let raw = null;
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    raw = localStorage.getItem(key);
+    const parsed = JSON.parse(raw || "[]");
+    if (!Array.isArray(parsed)) throw new Error("not a list");
+    // drop junk entries (null, numbers) and make sure sales is a list, so one bad row can't blank the whole app
+    return parsed
+      .filter((x) => x && typeof x === "object")
+      .map((x) => (key === DELETED_KEY || Array.isArray(x.sales) ? x : { ...x, sales: [] }));
   } catch {
+    // Unreadable saved data: keep a copy before the next save replaces it with an empty list.
+    try { if (raw) localStorage.setItem(key + "-corrupt-backup", raw); } catch { /* storage full: nothing more to do */ }
     return [];
   }
 }
