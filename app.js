@@ -25,11 +25,21 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 
 /* ---------- storage ---------- */
 
+// Saved data we can't read would otherwise be overwritten by the next save, so keep a copy of the raw text first.
+function keepUnreadable(key, raw) {
+  if (!raw) return;
+  try { localStorage.setItem(`${key}-unreadable-${Date.now()}`, raw); } catch { /* storage full: nothing more we can do */ }
+}
+
 function loadJson(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    const parsed = JSON.parse(raw || "[]");
+    if (Array.isArray(parsed)) return parsed;
+    keepUnreadable(key, raw);
+    return [];
   } catch {
+    keepUnreadable(key, localStorage.getItem(key));
     return [];
   }
 }
