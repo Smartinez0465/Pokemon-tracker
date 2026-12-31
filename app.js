@@ -26,10 +26,14 @@ const ui = { search: "", tab: "inventory", show: "all", sort: "newest", expanded
 /* ---------- storage ---------- */
 
 function loadJson(key) {
+  const raw = localStorage.getItem(key);
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw || "[]");
+    if (Array.isArray(parsed)) return parsed.filter((x) => x && typeof x === "object");
+    throw new Error("not a list");
   } catch {
+    // Unreadable saved data: keep a copy before the next save replaces it, so nothing is silently lost.
+    try { localStorage.setItem(`${key}-corrupt-${Date.now()}`, raw); } catch { /* storage full: nothing more we can do */ }
     return [];
   }
 }
